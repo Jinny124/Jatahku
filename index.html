@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Jatah Harian</title>
+<meta name="claude:search" content="Aplikasi budget harian berbahasa Indonesia untuk mencatat pengeluaran, melihat sisa jatah hari ini, rekap per kategori per hari, dan target tabungan. Tampilannya seperti aplikasi HP.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* satu kolom gaya aplikasi HP, navigasi di bawah */
+:root{--bg:#f5f8ff;--card:#ffffff;--fg:#0f1b33;--mut:#55627a;--line:#cfdcf2;--acc:#1d4ed8;--on:#ffffff;--bad:#b3261e;--nav:#cfe3ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1124;--card:#121c36;--fg:#e8eefc;--mut:#a3b1d1;--line:#26345a;--acc:#8fb4ff;--on:#0b1a3d;--bad:#f2968f;--nav:#18264a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1124;--card:#121c36;--fg:#e8eefc;--mut:#a3b1d1;--line:#26345a;--acc:#8fb4ff;--on:#0b1a3d;--bad:#f2968f;--nav:#18264a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding-block:16px 88px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:15px;margin:16px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-variant-numeric:tabular-nums}.row>:first-child{min-width:0;overflow-wrap:anywhere}
+.big{font-size:36px;font-weight:700;margin:0;font-variant-numeric:tabular-nums}.m{color:var(--mut);font-size:13px;margin:0}.bad{color:var(--bad)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+label{font-size:13px;color:var(--mut)}
+input,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;box-sizing:border-box;min-height:42px}
+input,select{width:100%;margin:2px 0 10px}button{cursor:pointer}.pri{background:var(--acc);color:var(--on);border-color:var(--acc);width:100%}
+.sm{min-height:32px;padding:2px 10px;font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--nav);border-radius:22px 22px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:84px;border:0;padding:4px;font-size:12px}nav button[aria-pressed="true"]{background:var(--acc);color:var(--on)}
+.hero{background:linear-gradient(135deg,#2563eb,#0b2a6f);color:#fff;border:0;border-radius:22px;padding:20px}.hero .m,.hero .big.bad{color:#dbeafe}.hero .bar{background:#0b2a6f}.hero .bar i{background:#cfe3ff}
+#land h1{font-size:30px;line-height:1.2;margin:16px 0 8px}#land ul{padding-left:20px;margin:12px 0 16px}.check{display:flex;align-items:center;gap:8px;min-height:42px;color:var(--fg);font-size:15px}.check input{width:20px;min-height:20px;margin:0}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<main>
+<section id="land">
+<div class="hero"><p class="m">Sisa jatah hari ini</p><p class="big">Rp100.000</p><div class="bar"><i style="width:35%"></i></div><p class="m">Contoh tampilan</p></div>
+<h1>Jajan tenang, tabungan tetap jalan.</h1>
+<ul><li>Lihat sisa jatah hari ini</li><li>Rekap pengeluaran per kategori</li><li>Pantau target tabungan</li></ul>
+<form id="fl" class="card" novalidate><label for="nama">Nama panggilan</label><input id="nama" maxlength="30" autocomplete="nickname">
+<label class="check"><input type="checkbox" id="ingat" checked> Ingat saya</label>
+<p class="m bad" id="lerr" aria-live="polite"></p><button class="pri">Mulai</button></form></section>
+
+<section id="home" hidden><h1 id="hai">Jatah Harian</h1>
+<div class="card hero"><p class="m">Sisa jatah hari ini</p><p class="big" id="left"></p><div class="bar"><i id="bar"></i></div><p class="m" id="used"></p></div>
+<div class="card"><div class="row"><span>Sisa bulan ini</span><b id="month"></b></div><div class="row"><span>Total tabungan</span><b id="saved"></b></div></div>
+<h2>Per kategori bulan ini</h2><div class="card" id="cats"></div></section>
+
+<section id="add" hidden><h1 id="ftitle">Catat pengeluaran</h1>
+<form id="fx" novalidate><label for="amt">Nominal (Rp)</label><input id="amt" type="number" inputmode="numeric" min="1">
+<label for="date">Tanggal</label><input id="date" type="date">
+<label for="cat">Kategori</label><select id="cat"></select>
+<label for="note">Catatan (opsional)</label><input id="note" maxlength="80">
+<p class="m bad" id="err" aria-live="polite"></p><button class="pri">Simpan</button></form></section>
+
+<section id="hist" hidden><h1>Riwayat</h1><div id="list"></div></section>
+
+<section id="save" hidden><h1>Nabung</h1><div id="goals"></div>
+<h2>Target baru</h2><form id="fg" class="card" novalidate><label for="gn">Nama target</label><input id="gn" maxlength="40"><label for="gt">Jumlah target (Rp)</label><input id="gt" type="number" inputmode="numeric" min="1"><p class="m bad" id="gerr" aria-live="polite"></p><button class="pri">Buat target</button></form></section>
+
+<section id="set" hidden><h1>Pengaturan</h1><div class="card"><label for="lim">Batas per hari (Rp)</label><input id="lim" type="number" inputmode="numeric" min="1"><p class="m" id="linfo"></p></div>
+<button id="out" type="button">Keluar (data tetap tersimpan)</button>
+<p class="m">Data hanya tersimpan di browser ini. Kalau data browser dihapus, catatanmu ikut hilang.</p>
+<p class="m bad" id="store" hidden>Browser ini tidak bisa menyimpan data. Catatan akan hilang saat halaman ditutup.</p></section>
+</main>
+<nav aria-label="Menu" hidden></nav>
+<script>
+const $=i=>document.getElementById(i),rp=n=>(n<0?'-':'')+'Rp'+Math.abs(Math.round(n)).toLocaleString('id-ID');
+const KEY='jatah-harian';let S={lim:100000,tx:[],goals:[]},edit=null;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.tx))S=v}catch(e){$('store').hidden=false}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('store').hidden=false}draw()}
+const day=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const sum=l=>l.reduce((s,x)=>s+x.a,0),uid=()=>Date.now()+Math.random();
+function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function row(a,b){const r=el('div',null,'row');r.append(el('span',a),el('span',b));return r}
+function bar(p){const b=el('div',null,'bar'),i=el('i');i.style.width=Math.min(100,p)+'%';b.append(i);return b}
+function btn(text,fn){const b=el('button',text,'sm');b.type='button';b.onclick=fn;return b}
+function confirmBtn(text,fn){let armed=false;const b=btn(text,()=>{if(armed)return fn();armed=true;b.textContent='Yakin '+text.toLowerCase()+'?';setTimeout(()=>{armed=false;b.textContent=text},3000)});return b}
+['Makan','Transportasi','Tempat tinggal','Tagihan & pulsa','Belanja','Kesehatan','Hiburan','Lain-lain'].forEach(c=>$('cat').append(el('option',c)));
+const pages=[['home','Beranda'],['add','Catat'],['hist','Riwayat'],['save','Nabung'],['set','Atur']];
+function show(p){$('land').hidden=true;document.querySelector('nav').hidden=false;pages.forEach(([k])=>$(k).hidden=k!==p);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));scrollTo(0,0)}
+function reset(){edit=null;$('fx').reset();$('date').value=day();$('err').textContent='';$('ftitle').textContent='Catat pengeluaran'}
+pages.forEach(([k,n])=>{const b=el('button',n);b.dataset.p=k;b.onclick=()=>{if(k==='add')reset();draw();show(k)};document.querySelector('nav').append(b)});
+function totals(box,list,percent){const c={},all=sum(list);list.forEach(x=>c[x.c]=(c[x.c]||0)+x.a);
+Object.entries(c).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{box.append(row(k,rp(v)+(percent?' · '+Math.round(v/all*100)+'%':'')));if(percent)box.append(bar(v/all*100))})}
+function draw(){
+const now=day(),t=sum(S.tx.filter(x=>x.d===now)),mon=S.tx.filter(x=>x.d.slice(0,7)===now.slice(0,7));
+$('left').textContent=rp(S.lim-t);$('left').className='big'+(t>S.lim?' bad':'');$('bar').style.width=Math.min(100,t/S.lim*100)+'%';
+$('used').textContent='Terpakai '+rp(t)+' dari '+rp(S.lim)+(t>S.lim?' (lewat batas)':'');
+$('month').textContent=rp(S.lim*30-sum(mon));$('saved').textContent=rp(S.goals.reduce((s,g)=>s+g.v,0));
+$('linfo').textContent='Batas 30 hari: '+rp(S.lim*30);
+$('cats').textContent='';totals($('cats'),mon,true);if(!mon.length)$('cats').append(el('p','Belum ada pengeluaran. Tekan Catat untuk mulai.','m'));
+$('list').textContent='';if(!S.tx.length)$('list').append(el('p','Belum ada transaksi. Rekap harian muncul di sini.','m'));
+[...new Set(S.tx.map(x=>x.d))].sort().reverse().forEach(d=>{
+const l=S.tx.filter(x=>x.d===d),n=sum(l),box=el('div',null,'card'),h=row(new Date(d+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'}),rp(n));h.style.fontWeight=700;box.append(h);
+totals(box,l,false);box.append(el('p',n>S.lim?'Lewat batas '+rp(n-S.lim):'Aman, sisa '+rp(S.lim-n),'m'+(n>S.lim?' bad':'')));
+const det=el('details');det.append(el('summary','Lihat transaksi','m'));
+l.forEach(x=>{det.append(row(x.n||x.c,rp(x.a)));const a=el('div',null,'row');a.style.justifyContent='flex-end';
+a.append(btn('Edit',()=>{reset();edit=x.id;$('amt').value=x.a;$('date').value=x.d;$('cat').value=x.c;$('note').value=x.n;$('ftitle').textContent='Edit pengeluaran';show('add')}),confirmBtn('Hapus',()=>{S.tx=S.tx.filter(y=>y.id!==x.id);keep()}));det.append(a)});
+box.append(det);$('list').append(box)});
+$('goals').textContent='';if(!S.goals.length)$('goals').append(el('p','Belum ada target. Buat target pertamamu di bawah.','m'));
+S.goals.forEach(g=>{const box=el('div',null,'card'),p=g.v/g.t*100,i=el('input'),err=el('p',null,'m bad');
+i.type='number';i.inputMode='numeric';i.placeholder='Jumlah (Rp)';i.setAttribute('aria-label','Jumlah untuk '+g.n);err.setAttribute('aria-live','polite');
+const move=s=>{const a=Number(i.value);if(!(a>0)){err.textContent='Isi jumlah lebih dari 0';return}if(g.v+s*a<0){err.textContent='Melebihi saldo target';return}g.v+=s*a;keep()};
+const acts=el('div',null,'row');acts.append(btn('Tambah',()=>move(1)),btn('Ambil',()=>move(-1)),confirmBtn('Hapus',()=>{S.goals=S.goals.filter(y=>y!==g);keep()}));
+box.append(row(g.n,Math.round(p)+'%'),bar(p),el('p',rp(g.v)+' dari '+rp(g.t),'m'),i,err,acts);$('goals').append(box)});
+}
+$('fx').onsubmit=e=>{e.preventDefault();const a=Number($('amt').value),d=$('date').value;if(!(a>0)||!d){$('err').textContent='Isi nominal lebih dari 0 dan tanggal';return}
+const x={id:edit||uid(),a,d,c:$('cat').value,n:$('note').value.trim()};if(edit)S.tx=S.tx.map(y=>y.id===edit?x:y);else S.tx.push(x);reset();keep();show('home')};
+$('fg').onsubmit=e=>{e.preventDefault();const n=$('gn').value.trim(),t=Number($('gt').value);if(!n||!(t>0)){$('gerr').textContent='Isi nama dan jumlah target';return}S.goals.push({n,t,v:0});$('gerr').textContent='';$('fg').reset();keep()};
+$('lim').value=S.lim;$('lim').onchange=()=>{const v=Number($('lim').value);if(v>0){S.lim=v;keep()}else $('lim').value=S.lim};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('home').hidden)draw()});
+const USER='jatah-user';
+function enter(n){$('hai').textContent='Halo, '+n;reset();draw();show('home')}
+function landing(){['home','add','hist','save','set'].forEach(k=>$(k).hidden=true);document.querySelector('nav').hidden=true;$('land').hidden=false;$('fl').reset();scrollTo(0,0)}
+$('fl').onsubmit=e=>{e.preventDefault();const n=$('nama').value.trim();if(!n){$('lerr').textContent='Isi nama panggilanmu dulu';return}
+try{($('ingat').checked?localStorage:sessionStorage).setItem(USER,n)}catch(x){$('store').hidden=false}$('lerr').textContent='';enter(n)};
+$('out').onclick=()=>{try{localStorage.removeItem(USER);sessionStorage.removeItem(USER)}catch(x){}landing()};
+let who=null;try{who=localStorage.getItem(USER)||sessionStorage.getItem(USER)}catch(x){}
+who?enter(who):landing();
+</script>
